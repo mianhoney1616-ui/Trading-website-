@@ -203,7 +203,7 @@ const jwt = require('jsonwebtoken');
 const client = new MongoClient('mongodb://localhost:27017');
 const JWT_SECRET = 'your_secret_key';
 
-const server = http.createServer(async (req, res) => {
+server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/login') {
     let body = '';
     req.on('data', chunk => body += chunk);

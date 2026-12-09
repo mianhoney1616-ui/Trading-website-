@@ -256,7 +256,7 @@ app.post('/register', async (req, res) => {
   });
 });
 
-server.listen(3000, () => console.log('Server running on port 3000'));
+
 
 // Relay live Binance WebSocket mini-tickers to connected clients
 let upstreamWs = null;

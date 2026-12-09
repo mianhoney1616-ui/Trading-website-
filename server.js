@@ -11,6 +11,7 @@ const wss = new WebSocketServer({ server, path: '/ws' });
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'src/public')));
+app.get('/api/admin', (req, res) => { res.send('Admin Dashboard'); });
 app.get('*', (req, res) => { res.sendFile(path.join(__dirname, 'public', 'index.html')); });
 const BINANCE_REST = 'https://data-api.binance.vision/api/v3';
 const BINANCE_WS = 'wss://data-stream.binance.vision:443/ws/!miniTicker@arr';

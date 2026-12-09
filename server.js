@@ -5,7 +5,7 @@ const path = require('path');
 const { WebSocketServer, WebSocket } = require('ws');
 
 const app = express();
-const server = http.createServer(app);
+let server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
 app.use(cors());

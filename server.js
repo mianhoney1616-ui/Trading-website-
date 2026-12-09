@@ -15,6 +15,11 @@ app.get('*', (req, res) => { res.sendFile(path.join(__dirname, 'public', 'index.
 const BINANCE_REST = 'https://data-api.binance.vision/api/v3';
 const BINANCE_WS = 'wss://data-stream.binance.vision:443/ws/!miniTicker@arr';
 const PKR_RATE = 278;
+const withdrawConfig = {
+  mode: 'auto',
+  autoLimit: 10
+};
+const pendingWithdrawals = [];
 
 // In-memory account store (replace with PostgreSQL/MongoDB in production)
 const accounts = {

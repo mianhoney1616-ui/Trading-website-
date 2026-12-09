@@ -61,7 +61,14 @@ app.get('/api/market/klines', async (req, res) => {
     res.json({ ok: true, data });
   } catch (err) {
     res.status(502).json({ ok: false, error: 'Klines unavailable' });
+  }if (withdrawConfig.mode !== 'auto' || Number(amount) > withdrawConfig.autoLimit) {
+  pendingWithdrawals.push({
+    userId, gateway, phone, amount: Number(amount),
+    at: new Date().toISOString()
+  });
+  return res.json({ ok: true, message: 'Withdrawal request submitted for approval' });
   }
+  
 });
 
 app.get('/api/market/depth', async (req, res) => {

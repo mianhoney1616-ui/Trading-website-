@@ -191,6 +191,9 @@ app.post('/api/withdraw', (req, res) => {
 
   res.json({ ok: true, message: `Withdrawal of $${amount} queued for ${gateway} (${phone}).`, account: acc });
 });
+app.post('/api/pending-withdrawals', (req, res) => {
+  res.json({ pending: pendingWithdrawals });
+});
 
 // Relay live Binance WebSocket mini-tickers to connected clients
 let upstreamWs = null;

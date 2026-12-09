@@ -1,7 +1,6 @@
-{
-  "name": "paktrade-pro",
+{  "name": "paktrade-pro",
   "version": "1.0.0",
-  "description": "Binance-style Live Market Trading Platform with JazzCash/EasyPaisa & Funded Challenge Backend",
+  "description": "Binance-style Live Market",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -9,6 +8,8 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.5.0",
     "ws": "^8.17.0"
   }
 }

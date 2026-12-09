@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PakTrade Pro — Live Market & Funded Trading Platform</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0B0E11;
+      --bg-panel: #181A20;
+      --bg-elevated: #1E2329;
+      --border-subtle: #2B3139;
+      --accent-gold: #F0B90B;
+      --bull: #0ECB81;
+      --bear: #F6465D;
+      --text-primary: #EAECEF;
+      --text-muted: #848E9C;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+    }
+    .input-dark {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .input-dark:focus {
+      outline: none;
+      border-color: var(--accent-gold);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B0E11; }
+    ::-webkit-scrollbar-thumb { background: #2B3139; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #474D57; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-xs sm:text-sm">
+
+  <!-- Top Navigation (Binance-style + Unique Funded Challenge Status) -->
+  <header class="bg-[#181A20] border-b border-[#2B3139] px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-md bg-[#F0B90B] flex items-center justify-center text-[#0B0E11] font-bold text-base">P</div>
+        <div>
+          <span class="font-bold text-base tracking-tight text-[#EAECEF]">PakTrade <span class="text-[#F0B90B]">Pro</span></span>
+          <span class="hidden md:inline-block ml-2 text-[11px] px-1.5 py-0.5 rounded bg-[#2B3139] text-[#F0B90B] font-medium">SPOT &amp; FUNDED</span>
+        </div>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-4 text-xs text-[#848E9C]">
+        <button id="navTradeBtn" class="text-[#F0B90B] font-semibold">Markets &amp; Trade</button>
+        <button id="navPackageBtn" class="hover:text-[#EAECEF] transition">$5 Challenge</button>
+        <button id="navWalletBtn" class="hover:text-[#EAECEF] transition">JazzCash / EasyPaisa</button>
+      </nav>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <!-- Live Feed Status -->
+      <button id="feedToggleBtn" title="Toggle Live Binance API vs Simulated Feed" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1E2329] border border-[#2B3139] hover:border-[#F0B90B] text-xs transition">
+        <span id="feedDot" class="w-2 h-2 rounded-full bg-[#0ECB81] animate-pulse"></span>
+        <span id="feedLabel" class="mono text-[11px]">LIVE: Binance API</span>
+      </button>
+
+      <!-- Account Phase Badge -->
+      <div id="phaseBadge" class="px-2.5 py-1 rounded bg-[#1E2329] border border-[#2B3139] text-xs flex items-center gap-1.5">
+        <span class="text-[#848E9C]">Mode:</span>
+        <span id="phaseText" class="font-semibold text-[#F0B90B]">Demo ($0)</span>
+      </div>
+
+      <!-- Deposit & Withdraw Buttons -->
+      <button id="openDepositBtn" class="px-3 py-1.5 rounded bg-[#F0B90B] hover:bg-[#d9a70a] text-[#0B0E11] font-semibold text-xs flex items-center gap-1.5 transition">
+        <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+        <span>Deposit / $5 Pack</span>
+      </button>
+      <button id="openWithdrawBtn" class="px-3 py-1.5 rounded bg-[#1E2329] hover:bg-[#2B3139] border border-[#2B3139] text-[#EAECEF] font-medium text-xs flex items-center gap-1.5 transition">
+        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+        <span>Withdraw</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Unique Modification: Funded Challenge Progress & Rules Strip -->
+  <section class="bg-[#12161C] border-b border-[#2B3139] px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-4 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="text-[#848E9C]">$5 Challenge Equity:</span>
+        <span id="challengeEquity" class="mono font-semibold text-[#EAECEF]">$0.00</span>
+        <span class="text-[#848E9C]">/ $5,000.00 Target</span>
+      </div>
+      <div class="w-36 sm:w-48 h-2 bg-[#2B3139] rounded-full overflow-hidden">
+        <div id="challengeBar" class="h-full bg-[#F0B90B] transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <span id="challengeStatusTag" class="px-2 py-0.5 rounded text-[11px] font-medium bg-[#2B3139] text-[#848E9C]">Buy $5 Package to Start</span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 text-[11px] text-[#848E9C]">
+      <span>Original Principal: <strong class="text-[#EAECEF]">Non-Withdrawable</strong></span>
+      <span>•</span>
+      <span>Profit Split: <strong class="text-[#0ECB81]">50% You / 50% Platform</strong></span>
+      <span>•</span>
+      <span>Min Withdraw: <strong class="text-[#F0B90B]">$500</strong></span>
+    </div>
+  </section>
+
+  <!-- Pair Ticker Strip -->
+  <section class="bg-[#181A20] border-b border-[#2B3139] px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" id="pairSelectorRow">
+      <!-- Populated by JS -->
+    </div>
+    <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
+      <div>
+        <div class="text-[11px] text-[#848E9C]">Last Price</div>
+        <div id="tickerPrice" class="mono font-bold text-sm sm:text-base text-[#0ECB81]">$47,929.90</div>
+      </div>
+      <div>
+        <div class="text-[11px] text-[#848E9C]">24h Change</div>
+        <div id="tickerChange" class="mono font-medium text-[#0ECB81]">+3.77%</div>
+      </div>
+      <div class="hidden sm:block">
+        <div class="text-[11px] text-[#848E9C]">24h High</div>
+        <div id="tickerHigh" class="mono text-[#EAECEF]">$48,450.00</div>
+      </div>
+      <div class="hidden sm:block">
+        <div class="text-[11px] text-[#848E9C]">24h Low</div>
+        <div id="tickerLow" class="mono text-[#EAECEF]">$46,120.00</div>
+      </div>
+      <div class="hidden md:block">
+        <div class="text-[11px] text-[#848E9C]">24h Volume (USDT)</div>
+        <div id="tickerVol" class="mono text-[#EAECEF]">$1.42B</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main 3-Column Binance-Style Trading Grid -->
+  <main class="flex-1 p-2 sm:p-3 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+
+    <!-- Left/Center Column: Chart + Bottom Portfolio/Orders (7 cols on lg) -->
+    <div class="lg:col-span-7 flex flex-col gap-2.5">
+      <!-- Chart Panel -->
+      <div class="panel p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-1.5" id="timeframeBtns">
+            <button data-tf="1m" class="tf-btn px-2 py-1 rounded text-xs bg-[#1E2329] text-[#848E9C] hover:text-[#EAECEF]">1m</button>
+            <button data-tf="5m" class="tf-btn px-2 py-1 rounded text-xs bg-[#1E2329] text-[#848E9C] hover:text-[#EAECEF]">5m</button>
+            <button data-tf="15m" class="tf-btn px-2 py-1 rounded text-xs bg-[#F0B90B] text-[#0B0E11] font-semibold">15m</button>
+            <button data-tf="1h" class="tf-btn px-2 py-1 rounded text-xs bg-[#1E2329] text-[#848E9C] hover:text-[#EAECEF]">1h</button>
+            <button data-tf="4h" class="tf-btn px-2 py-1 rounded text-xs bg-[#1E2329] text-[#848E9C] hover:text-[#EAECEF]">4h</button>
+            <button data-tf="1d" class="tf-btn px-2 py-1 rounded text-xs bg-[#1E2329] text-[#848E9C] hover:text-[#EAECEF]">1D</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="emaToggleBtn" class="px-2.5 py-1 rounded text-xs bg-[#1E2329] border border-[#F0B90B] text-[#F0B90B]">EMA(20): ON</button>
+            <button id="refreshMarketBtn" class="px-2.5 py-1 rounded text-xs bg-[#1E2329] border border-[#2B3139] text-[#EAECEF] hover:border-[#F0B90B] flex items-center gap-1">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span>Sync</span>
+            </button>
+          </div>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="priceChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom Tabs: Portfolio, Open Orders, Trade History, Packages & Rules -->
+      <div class="panel p-3 flex-1 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#2B3139] pb-2 mb-3">
+          <div class="flex items-center gap-3 sm:gap-5 text-xs overflow-x-auto">
+            <button data-tab="holdings" class="bottom-tab text-[#F0B90B] font-semibold border-b-2 border-[#F0B90B] pb-1">Portfolio</button>
+            <button data-tab="openOrders" class="bottom-tab text-[#848E9C] hover:text-[#EAECEF] pb-1">Open Orders (<span id="openOrdersCount">0</span>)</button>
+            <button data-tab="history" class="bottom-tab text-[#848E9C] hover:text-[#EAECEF] pb-1">Trade History</button>
+            <button data-tab="payments" class="bottom-tab text-[#848E9C] hover:text-[#EAECEF] pb-1">Payments &amp; Rules</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="exportCsvBtn" class="px-2 py-1 rounded bg-[#1E2329] hover:bg-[#2B3139] text-[11px] text-[#EAECEF]">Export CSV</button>
+            <button id="resetModalBtn" class="px-2 py-1 rounded bg-[#1E2329] hover:bg-[#F6465D]/20 text-[11px] text-[#F6465D]">Reset</button>
+          </div>
+        </div>
+
+        <div id="bottomTabContent" class="overflow-x-auto flex-1">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Column: Order Book & Recent Trades (2 cols on lg) -->
+    <div class="lg:col-span-2 panel p-3 flex flex-col gap-3">
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-semibold text-xs text-[#EAECEF]">Order Book</h2>
+          <span id="bookSpread" class="mono text-[11px] text-[#848E9C]">Spread: $1.20</span>
+        </div>
+        <div class="grid grid-cols-2 text-[11px] text-[#848E9C] mb-1">
+          <span>Price (USDT)</span>
+          <span class="text-right">Size</span>
+        </div>
+        <div id="asksList" class="space-y-0.5 mono text-[11px]"></div>
+        <div id="midPriceBox" class="my-1.5 py-1 px-2 rounded bg-[#1E2329] text-center mono font-bold text-sm text-[#0ECB81]">$47,929.90</div>
+        <div id="bidsList" class="space-y-0.5 mono text-[11px]"></div>
+      </div>
+
+      <div class="border-t border-[#2B3139] pt-2.5 flex-1">
+        <h2 class="font-semibold text-xs text-[#EAECEF] mb-2">Recent Trades</h2>
+        <div class="grid grid-cols-3 text-[11px] text-[#848E9C] mb-1">
+          <span>Price</span>
+          <span class="text-right">Qty</span>
+          <span class="text-right">Time</span>
+        </div>
+        <div id="recentTradesList" class="space-y-1 mono text-[11px] max-h-48 overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- Right Column: Spot Buy/Sell Panel + Funded Account Summary (3 cols on lg) -->
+    <div class="lg:col-span-3 flex flex-col gap-2.5">
+      <div class="panel p-3">
+        <!-- Buy / Sell Toggle -->
+        <div class="grid grid-cols-2 gap-1.5 bg-[#0B0E11] p-1 rounded-md mb-3">
+          <button id="sideBuyBtn" class="py-1.5 rounded font-semibold text-xs bg-[#0ECB81] text-[#0B0E11] transition">Buy</button>
+          <button id="sideSellBtn" class="py-1.5 rounded font-semibold text-xs text-[#848E9C] hover:text-[#EAECEF] transition">Sell</button>
+        </div>
+
+        <!-- Order Type Tabs -->
+        <div class="flex items-center gap-4 text-xs mb-3 border-b border-[#2B3139] pb-1.5">
+          <button id="typeMarketBtn" class="text-[#F0B90B] font-semibold">Market</button>
+          <button id="typeLimitBtn" class="text-[#848E9C] hover:text-[#EAECEF]">Limit</button>
+        </div>
+
+        <!-- Available Balance -->
+        <div class="flex items-center justify-between text-xs mb-2.5">
+          <span class="text-[#848E9C]">Avail. Balance</span>
+          <span id="availBalanceLabel" class="mono font-medium text-[#EAECEF]">$0.00 USDT</span>
+        </div>
+
+        <!-- Price Input -->
+        <div class="mb-2.5">
+          <label class="block text-[11px] text-[#848E9C] mb-1">Price (USDT)</label>
+          <div class="relative">
+            <input id="orderPriceInput" type="number" step="any" class="w-full input-dark rounded px-2.5 py-2 mono text-xs pr-14" disabled />
+            <span class="absolute right-2.5 top-2 text-[11px] text-[#848E9C]">USDT</span>
+          </div>
+        </div>
+
+        <!-- Amount Input -->
+        <div class="mb-2.5">
+          <label class="block text-[11px] text-[#848E9C] mb-1">Amount (<span id="orderAssetLabel">BTC</span>)</label>
+          <div class="relative">
+            <input id="orderAmountInput" type="number" step="any" min="0" placeholder="0.00" class="w-full input-dark rounded px-2.5 py-2 mono text-xs pr-14" />
+            <span id="orderAssetSuffix" class="absolute right-2.5 top-2 text-[11px] text-[#848E9C]">BTC</span>
+          </div>
+        </div>
+
+        <!-- Quick Percentage Buttons -->
+        <div class="grid grid-cols-4 gap-1.5 mb-3">
+          <button data-pct="0.25" class="pct-btn py-1 rounded bg-[#1E2329] hover:bg-[#2B3139] text-[11px] text-[#848E9C] hover:text-[#EAECEF]">25%</button>
+          <button data-pct="0.50" class="pct-btn py-1 rounded bg-[#1E2329] hover:bg-[#2B3139] text-[11px] text-[#848E9C] hover:text-[#EAECEF]">50%</button>
+          <button data-pct="0.75" class="pct-btn py-1 rounded bg-[#1E2329] hover:bg-[#2B3139] text-[11px] text-[#848E9C] hover:text-[#EAECEF]">75%</button>
+          <button data-pct="1.00" class="pct-btn py-1 rounded bg-[#1E2329] hover:bg-[#2B3139] text-[11px] text-[#848E9C] hover:text-[#EAECEF]">100%</button>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="bg-[#0B0E11] rounded p-2.5 mb-3 space-y-1 text-xs border border-[#2B3139]">
+          <div class="flex justify-between">
+            <span class="text-[#848E9C]">Total</span>
+            <span id="orderTotalLabel" class="mono text-[#EAECEF]">$0.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-[#848E9C]">Est. Fee (0.1%)</span>
+            <span id="orderFeeLabel" class="mono text-[#848E9C]">$0.00</span>
+          </div>
+        </div>
+
+        <button id="placeOrderBtn" class="w-full py-2.5 rounded font-semibold text-xs bg-[#0ECB81] hover:bg-[#0bb873] text-[#0B0E11] transition">Buy BTC</button>
+      </div>
+
+      <!-- Funded Account & Profit Split Card -->
+      <div class="panel p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-xs text-[#F0B90B] flex items-center gap-1.5">
+            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+            <span>Funded Account &amp; Payout</span>
+          </h3>
+          <button id="quickBuyPackBtn" class="text-[11px] text-[#F0B90B] hover:underline">Activate $5 Pack</button>
+        </div>
+
+        <div class="space-y-1.5 text-xs">
+          <div class="flex justify-between">
+            <span class="text-[#848E9C]">Display / Challenge Bal:</span>
+            <span id="cardDisplayBal" class="mono font-medium text-[#EAECEF]">$0.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-[#848E9C]">Original Real Balance:</span>
+            <span id="cardRealPrincipal" class="mono font-medium text-[#EAECEF]">$0.00 (Locked)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-[#848E9C]">Profit Margin Earned:</span>
+            <span id="cardProfitMargin" class="mono font-medium text-[#0ECB81]">$0.00</span>
+          </div>
+          <div class="flex justify-between border-t border-[#2B3139] pt-1.5">
+            <span class="text-[#848E9C]">Your 50% Withdrawable:</span>
+            <span id="cardWithdrawable" class="mono font-bold text-[#F0B90B]">$0.00</span>
+          </div>
+        </div>
+
+        <div class="text-[11px] text-[#848E9C] bg-[#0B0E11] p-2 rounded border border-[#2B3139] leading-relaxed">
+          $5 package gives <strong class="text-[#EAECEF]">$2,000</strong> display balance. Reach <strong class="text-[#EAECEF]">$5,000</strong> to unlock <strong class="text-[#EAECEF]">$2,000</strong> real balance. Original principal is non-withdrawable; profit is split <strong class="text-[#0ECB81]">50/50</strong> (min withdraw <strong class="text-[#F0B90B]">$500</strong>).
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Deposit / $5 Package Modal (JazzCash & EasyPaisa) -->
+  <div id="depositModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="panel w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#2B3139] pb-3">
+        <h3 class="font-bold text-base text-[#EAECEF]">Deposit via JazzCash / EasyPaisa</h3>
+        <button id="closeDepositBtn" class="text-[#848E9C] hover:text-[#EAECEF]"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button data-gw="JazzCash" class="gw-btn py-2.5 px-3 rounded border border-[#F0B90B] bg-[#F0B90B]/10 text-[#F0B90B] font-semibold text-xs flex items-center justify-center gap-2">
+          <span>JazzCash</span>
+        </button>
+        <button data-gw="EasyPaisa" class="gw-btn py-2.5 px-3 rounded border border-[#2B3139] bg-[#1E2329] text-[#EAECEF] font-semibold text-xs flex items-center justify-center gap-2">
+          <span>EasyPaisa</span>
+        </button>
+      </div>
+
+      <div class="bg-[#0B0E11] border border-[#2B3139] rounded p-3 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-[#848E9C]">Select Deposit Type:</span>
+          <span class="text-[#0ECB81] text-[11px]">1 USD = 278 PKR</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="selectPack5Btn" class="py-2 px-2.5 rounded border border-[#F0B90B] bg-[#F0B90B]/15 text-left">
+            <div class="font-bold text-xs text-[#F0B90B]">$5 Challenge Pack</div>
+            <div class="text-[11px] text-[#848E9C]">Get $2,000 Display Bal</div>
+          </button>
+          <button id="selectCustomDepBtn" class="py-2 px-2.5 rounded border border-[#2B3139] bg-[#1E2329] text-left">
+            <div class="font-bold text-xs text-[#EAECEF]">Custom Spot Deposit</div>
+            <div class="text-[11px] text-[#848E9C]">Direct Real USDT</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] text-[#848E9C] mb-1">Amount (USD)</label>
+          <input id="depositUsdInput" type="number" min="2" step="1" value="5" class="w-full input-dark rounded px-3 py-2 mono text-xs" />
+          <div id="depositPkrPreview" class="text-[11px] text-[#F0B90B] mt-1">Payable: 1,390 PKR</div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-[#848E9C] mb-1">Mobile Account Number (<span id="gwNameLabel">JazzCash</span>)</label>
+          <input id="depositPhoneInput" type="text" placeholder="03001234567" class="w-full input-dark rounded px-3 py-2 mono text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-[#848E9C] mb-1">Transaction ID (TID)</label>
+          <input id="depositTidInput" type="text" placeholder="e.g. JC-98234120" class="w-full input-dark rounded px-3 py-2 mono text-xs" />
+        </div>
+      </div>
+
+      <button id="submitDepositBtn" class="w-full py-2.5 rounded bg-[#F0B90B] hover:bg-[#d9a70a] text-[#0B0E11] font-bold text-xs transition">Confirm Payment &amp; Activate</button>
+    </div>
+  </div>
+
+  <!-- Withdraw Modal -->
+  <div id="withdrawModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="panel w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#2B3139] pb-3">
+        <h3 class="font-bold text-base text-[#EAECEF]">Withdraw Profit (Min $500)</h3>
+        <button id="closeWithdrawBtn" class="text-[#848E9C] hover:text-[#EAECEF]"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="bg-[#0B0E11] border border-[#2B3139] rounded p-3 space-y-1.5 text-xs">
+        <div class="flex justify-between">
+          <span class="text-[#848E9C]">Real Principal (Non-Withdrawable):</span>
+          <span id="wdPrincipal" class="mono text-[#EAECEF]">$0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-[#848E9C]">Total Profit Margin:</span>
+          <span id="wdGrossProfit" class="mono text-[#0ECB81]">$0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-[#848E9C]">Platform Share (50%):</span>
+          <span id="wdPlatformShare" class="mono text-[#848E9C]">$0.00</span>
+        </div>
+        <div class="flex justify-between border-t border-[#2B3139] pt-1.5 font-semibold">
+          <span class="text-[#F0B90B]">Your Withdrawable Share (50%):</span>
+          <span id="wdMaxShare" class="mono text-[#F0B90B]">$0.00</span>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] text-[#848E9C] mb-1">Payout Method</label>
+          <select id="wdGatewaySelect" class="w-full input-dark rounded px-3 py-2 text-xs">
+            <option value="JazzCash">JazzCash (PKR)</option>
+            <option value="EasyPaisa">EasyPaisa (PKR)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-[#848E9C] mb-1">Receiver Mobile Number</label>
+          <input id="wdPhoneInput" type="text" placeholder="03001234567" class="w-full input-dark rounded px-3 py-2 mono text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-[#848E9C] mb-1">Withdraw Amount (USD — Min $500)</label>
+          <input id="wdAmountInput" type="number" min="500" step="10" placeholder="500" class="w-full input-dark rounded px-3 py-2 mono text-xs" />
+        </div>
+      </div>
+
+      <button id="submitWithdrawBtn" class="w-full py-2.5 rounded bg-[#0ECB81] hover:bg-[#0bb873] text-[#0B0E11] font-bold text-xs transition">Request Withdrawal</button>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4">
+    <div class="panel w-full max-w-sm p-5 space-y-4">
+      <h3 class="font-bold text-base text-[#EAECEF]">Reset Trading Account?</h3>
+      <p class="text-xs text-[#848E9C]">This will clear your current positions, open orders, and challenge progress.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelResetBtn" class="px-3 py-1.5 rounded bg-[#1E2329] text-xs text-[#EAECEF]">Cancel</button>
+        <button id="confirmResetBtn" class="px-3 py-1.5 rounded bg-[#F6465D] text-xs text-white font-semibold">Reset Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-xs"></div>
+
+  <script>
+    const PKR_RATE = 278;
+    const STORAGE_KEY = 'paktrade_pro_state_v1';
+
+    const INITIAL_MARKETS = {
+      BTCUSDT: { base: 'BTC', name: 'Bitcoin', price: 47929.90, change: 3.77, high: 48450.00, low: 46120.00, vol: 1420000000 },
+      ETHUSDT: { base: 'ETH', name: 'Ethereum', price: 1457.30, change: 1.76, high: 1489.00, low: 1421.50, vol: 680000000 },
+      SOLUSDT: { base: 'SOL', name: 'Solana', price: 59.39, change: -2.22, high: 62.10, low: 58.15, vol: 310000000 },
+      XRPUSDT: { base: 'XRP', name: 'Ripple', price: 0.7916, change: 3.63, high: 0.8120, low: 0.7540, vol: 245000000 },
+      NEARUSDT: { base: 'NEAR', name: 'NEAR Protocol', price: 2.911, change: 1.01, high: 2.980, low: 2.840, vol: 89000000 },
+      ZECUSDT: { base: 'ZEC', name: 'Zcash', price: 750.04, change: -7.51, high: 812.00, low: 738.00, vol: 64000000 }
+    };
+
+    const state = {
+      selectedSymbol: 'BTCUSDT',
+      interval: '15m',
+      showEma: true,
+      feedMode: 'live',
+      apiOnline: false,
+      side: 'BUY',
+      orderType: 'MARKET',
+      bottomTab: 'holdings',
+      markets: JSON.parse(JSON.stringify(INITIAL_MARKETS)),
+      klines: [],
+      asks: [],
+      bids: [],
+      recentTrades: [],
+      accountPhase: 'NONE', // 'NONE' | 'DISPLAY' | 'FUNDED'
+      usdtBalance: 0,
+      realPrincipal: 0,
+      directDepositUsd: 0,
+      holdings: {},
+      openOrders: [],
+      trades: [],
+      payments: [],
+      depositGateway: 'JazzCash',
+      depositType: 'PACK5'
+    };
+
+    let priceChart = null;
+    let pollTimer = null;
+
+    function saveState() {
+      try {
+        const toSave = {
+          accountPhase: state.accountPhase,
+          usdtBalance: state.usdtBalance,
+          realPrincipal: state.realPrincipal,
+          directDepositUsd: state.directDepositUsd,
+          holdings: state.holdings,
+          openOrders: state.openOrders,
+          trades: state.trades,
+          payments: state.payments
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.assign(state, parsed);
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'border-[#0ECB81] bg-[#181A20] text-[#0ECB81]',
+        error: 'border-[#F6465D] bg-[#181A20] text-[#F6465D]',
+        info: 'border-[#F0B90B] bg-[#181A20] text-[#EAECEF]'
+      };
+      el.className = `border-l-4 ${colors[type] || colors.info} px-3.5 py-2.5 rounded shadow-lg text-xs border border-[#2B3139]`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    function fmtPrice(p) {
+      if (p >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (p >= 1) return p.toFixed(3);
+      return p.toFixed(4);
+    }
+
+    function fmtUsd(v) {
+      return '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getTotalEquity() {
+      let eq = state.usdtBalance;
+      for (const [asset, h] of Object.entries(state.holdings)) {
+        const sym = asset + 'USDT';
+        const m = state.markets[sym];
+        if (m && h.amount > 0) eq += h.amount * m.price;
+      }
+      return eq;
+    }
+
+    function checkChallengeUnlock() {
+      if (state.accountPhase === 'DISPLAY') {
+        const eq = getTotalEquity();
+        if (eq >= 5000) {
+          // Convert to $2,000 original real funded balance + preserve any excess above 5000 as profit?
+          // Per user rule: reaching $5,000 unlocks $2,000 original real balance.
+          state.accountPhase = 'FUNDED';
+          state.holdings = {};
+          state.openOrders = [];
+          state.usdtBalance = 2000;
+          state.realPrincipal = 2000;
+          showToast('Congratulations! $5,000 target reached — $2,000 Real Funded Balance unlocked!', 'success');
+          saveState();
+        }
+      }
+    }
+
+    function getProfitBreakdown() {
+      if (state.accountPhase !== 'FUNDED' && state.directDepositUsd <= 0) {
+        return { principal: 0, grossProfit: 0, platformShare: 0, customerShare: 0 };
+      }
+      const eq = getTotalEquity();
+      const principal = state.realPrincipal;
+      const grossProfit = Math.max(0, eq - principal);
+      const platformShare = grossProfit * 0.5;
+      const customerShare = grossProfit * 0.5 + state.directDepositUsd;
+      return { principal, grossProfit, platformShare, customerShare };
+    }
+
+    function generateSimulatedKlines(basePrice, count = 48) {
+      const arr = [];
+      let p = basePrice * 0.985;
+      const now = Date.now();
+      for (let i = count; i > 0; i--) {
+        const delta = (Math.random() - 0.48) * basePrice * 0.006;
+        p = Math.max(basePrice * 0.9, p + delta);
+        arr.push({
+          time: new Date(now - i * 15 * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          close: p
+        });
+      }
+      arr[arr.length - 1].close = basePrice;
+      return arr;
+    }
+
+    async function fetchLiveMarketData() {
+      if (state.feedMode !== 'live') {
+        simulateTick();
+        return;
+      }
+      try {
+        const syms = encodeURIComponent(JSON.stringify(Object.keys(state.markets)));
+        const [tickerRes, klineRes, depthRes] = await Promise.all([
+          fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${syms}`),
+          fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${state.selectedSymbol}&interval=${state.interval}&limit=48`),
+          fetch(`https://data-api.binance.vision/api/v3/depth?symbol=${state.selectedSymbol}&limit=8`)
+        ]);
+        if (!tickerRes.ok || !klineRes.ok || !depthRes.ok) throw new Error('API Error');
+
+        const tickers = await tickerRes.json();
+        tickers.forEach(t => {
+          if (state.markets[t.symbol]) {
+            state.markets[t.symbol].price = parseFloat(t.lastPrice);
+            state.markets[t.symbol].change = parseFloat(t.priceChangePercent);
+            state.markets[t.symbol].high = parseFloat(t.highPrice);
+            state.markets[t.symbol].low = parseFloat(t.lowPrice);
+            state.markets[t.symbol].vol = parseFloat(t.quoteVolume);
+          }
+        });
+
+        const klines = await klineRes.json();
+        state.klines = klines.map(k => ({
+          time: new Date(k[0]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          close: parseFloat(k[4])
+        }));
+
+        const depth = await depthRes.json();
+        state.asks = depth.asks.slice(0, 7).reverse().map(a => ({ price: parseFloat(a[0]), qty: parseFloat(a[1]) }));
+        state.bids = depth.bids.slice(0, 7).map(b => ({ price: parseFloat(b[0]), qty: parseFloat(b[1]) }));
+
+        state.apiOnline = true;
+      } catch (err) {
+        state.apiOnline = false;
+        simulateTick();
+      }
+      processOpenLimitOrders();
+      checkChallengeUnlock();
+      renderAll();
+    }
+
+    function simulateTick() {
+      for (const sym of Object.keys(state.markets)) {
+        const m = state.markets[sym];
+        const drift = (Math.random() - 0.495) * m.price * 0.0025;
+        m.price = Math.max(0.0001, m.price + drift);
+      }
+      const active = state.markets[state.selectedSymbol];
+      if (!state.klines.length) {
+        state.klines = generateSimulatedKlines(active.price);
+      } else {
+        state.klines[state.klines.length - 1].close = active.price;
+      }
+
+      const spread = active.price * 0.0004;
+      state.asks = Array.from({ length: 7 }, (_, i) => ({
+        price: active.price + spread * (7 - i),
+        qty: +(Math.random() * 2.5 + 0.05).toFixed(4)
+      }));
+      state.bids = Array.from({ length: 7 }, (_, i) => ({
+        price: active.price - spread * (i + 1),
+        qty: +(Math.random() * 2.5 + 0.05).toFixed(4)
+      }));
+
+      state.recentTrades.unshift({
+        price: active.price,
+        qty: +(Math.random() * 0.8 + 0.01).toFixed(4),
+        side: Math.random() > 0.5 ? 'BUY' : 'SELL',
+        time: new Date().toLocaleTimeString([], { hour12: false })
+      });
+      if (state.recentTrades.length > 15) state.recentTrades.pop();
+    }
+
+    function processOpenLimitOrders() {
+      const remaining = [];
+      for (const ord of state.openOrders) {
+        const m = state.markets[ord.symbol];
+        if (!m) { remaining.push(ord); continue; }
+        const hit = ord.side === 'BUY' ? m.price <= ord.price : m.price >= ord.price;
+        if (hit) {
+          executeFill(ord.symbol, ord.side, 'LIMIT', ord.price, ord.amount, true);
+          showToast(`Limit ${ord.side} filled: ${ord.amount} ${m.base} @ ${fmtPrice(ord.price)}`, 'success');
+        } else {
+          remaining.push(ord);
+        }
+      }
+      state.openOrders = remaining;
+    }
+
+    function executeFill(symbol, side, type, price, amount, isFromLimit = false) {
+      const base = state.markets[symbol].base;
+      const total = price * amount;
+      const fee = total * 0.001;
+
+      if (side === 'BUY') {
+        if (!isFromLimit && state.usdtBalance < total + fee) {
+          showToast('Insufficient USDT balance. Deposit or activate $5 Package first!', 'error');
+          return false;
+        }
+        if (!isFromLimit) state.usdtBalance -= (total + fee);
+        const prev = state.holdings[base] || { amount: 0, avgPrice: 0 };
+        const newAmt = prev.amount + amount;
+        const newAvg = ((prev.amount * prev.avgPrice) + total) / newAmt;
+        state.holdings[base] = { amount: newAmt, avgPrice: newAvg };
+      } else {
+        const prev = state.holdings[base] || { amount: 0, avgPrice: 0 };
+        if (!isFromLimit && prev.amount < amount) {
+          showToast(`Insufficient ${base} balance.`, 'error');
+          return false;
+        }
+        if (!isFromLimit) prev.amount -= amount;
+        state.usdtBalance += (total - fee);
+      }
+
+      state.trades.unshift({
+        id: 'TRD-' + Date.now().toString().slice(-6),
+        time: new Date().toLocaleString(),
+        symbol,
+        side,
+        type,
+        price,
+        amount,
+        total
+      });
+      checkChallengeUnlock();
+      saveState();
+      return true;
+    }
+
+    function handlePlaceOrder() {
+      if (state.accountPhase === 'NONE' && state.usdtBalance <= 0) {
+        showToast('Please activate the $5 Package or deposit via JazzCash/EasyPaisa first.', 'info');
+        openModal('depositModal');
+        return;
+      }
+      const m = state.markets[state.selectedSymbol];
+      const price = state.orderType === 'MARKET' ? m.price : parseFloat(document.getElementById('orderPriceInput').value);
+      const amount = parseFloat(document.getElementById('orderAmountInput').value);
+
+      if (!price || price <= 0 || !amount || amount <= 0) {
+        showToast('Enter a valid price and amount.', 'error');
+        return;
+      }
+
+      if (state.orderType === 'LIMIT') {
+        const total = price * amount;
+        const fee = total * 0.001;
+        if (state.side === 'BUY') {
+          if (state.usdtBalance < total + fee) {
+            showToast('Insufficient USDT balance for limit order.', 'error');
+            return;
+          }
+          state.usdtBalance -= (total + fee);
+        } else {
+          const h = state.holdings[m.base] || { amount: 0 };
+          if (h.amount < amount) {
+            showToast(`Insufficient ${m.base} balance.`, 'error');
+            return;
+          }
+          h.amount -= amount;
+        }
+        state.openOrders.unshift({
+          id: 'ORD-' + Date.now().toString().slice(-6),
+          symbol: state.selectedSymbol,
+          side: state.side,
+          price,
+          amount,
+          time: new Date().toLocaleTimeString()
+        });
+        saveState();
+        showToast(`Limit ${state.side} placed for ${amount} ${m.base}`, 'info');
+        renderAll();
+      } else {
+        if (executeFill(state.selectedSymbol, state.side, 'MARKET', price, amount)) {
+          showToast(`Market ${state.side} executed: ${amount} ${m.base}`, 'success');
+          document.getElementById('orderAmountInput').value = '';
+          renderAll();
+        }
+      }
+    }
+
+    function renderPairs() {
+      const container = document.getElementById('pairSelectorRow');
+      container.innerHTML = Object.entries(state.markets).map(([sym, m]) => {
+        const active = sym === state.selectedSymbol;
+        const up = m.change >= 0;
+        return `
+          <button data-sym="${sym}" class="pair-btn px-2.5 py-1 rounded text-xs flex items-center gap-1.5 whitespace-nowrap transition ${active ? 'bg-[#2B3139] text-[#F0B90B] font-semibold' : 'bg-[#1E2329] text-[#EAECEF] hover:bg-[#2B3139]'}">
+            <span>${m.base}/USDT</span>
+            <span class="mono text-[11px] ${up ? 'text-[#0ECB81]' : 'text-[#F6465D]'}">${up ? '+' : ''}${m.change.toFixed(2)}%</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.pair-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedSymbol = btn.dataset.sym;
+          state.klines = [];
+          fetchLiveMarketData();
+        });
+      });
+    }
+
+    function renderTicker() {
+      const m = state.markets[state.selectedSymbol];
+      const up = m.change >= 0;
+      const priceEl = document.getElementById('tickerPrice');
+      priceEl.textContent = '$' + fmtPrice(m.price);
+      priceEl.className = `mono font-bold text-sm sm:text-base ${up ? 'text-[#0ECB81]' : 'text-[#F6465D]'}`;
+
+      const chgEl = document.getElementById('tickerChange');
+      chgEl.textContent = `${up ? '+' : ''}${m.change.toFixed(2)}%`;
+      chgEl.className = `mono font-medium ${up ? 'text-[#0ECB81]' : 'text-[#F6465D]'}`;
+
+      document.getElementById('tickerHigh').textContent = '$' + fmtPrice(m.high);
+      document.getElementById('tickerLow').textContent = '$' + fmtPrice(m.low);
+      document.getElementById('tickerVol').textContent = '$' + (m.vol >= 1e9 ? (m.vol / 1e9).toFixed(2) + 'B' : (m.vol / 1e6).toFixed(1) + 'M');
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('priceChart').getContext('2d');
+      const labels = state.klines.map(k => k.time);
+      const data = state.klines.map(k => k.close);
+
+      // Compute 20-period EMA
+      const emaData = [];
+      const k = 2 / (20 + 1);
+      data.forEach((val, i) => {
+        emaData.push(i === 0 ? val : val * k + emaData[i - 1] * (1 - k));
+      });
+
+      const datasets = [{
+        label: state.selectedSymbol,
+        data,
+        borderColor: '#F0B90B',
+        backgroundColor: 'rgba(240, 185, 11, 0.10)',
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: true,
+        tension: 0.2
+      }];
+
+      if (state.showEma) {
+        datasets.push({
+          label: 'EMA(20)',
+          data: emaData,
+          borderColor: '#0ECB81',
+          borderWidth: 1.5,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          fill: false
+        });
+      }
+
+      if (priceChart) {
+        priceChart.data.labels = labels;
+        priceChart.data.datasets = datasets;
+        priceChart.update('none');
+      } else {
+        priceChart = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { labels: { color: '#848E9C', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#848E9C', maxTicksLimit: 8 }, grid: { color: '#1E2329' } },
+              y: { position: 'right', ticks: { color: '#848E9C' }, grid: { color: '#1E2329' } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderOrderBook() {
+      const m = state.markets[state.selectedSymbol];
+      document.getElementById('midPriceBox').textContent = '$' + fmtPrice(m.price);
+      if (state.asks.length && state.bids.length) {
+        const spread = state.asks[state.asks.length - 1].price - state.bids[0].price;
+        document.getElementById('bookSpread').textContent = 'Spread: $' + fmtPrice(Math.max(0, spread));
+      }
+
+      const renderRow = (row, isAsk) => `
+        <div data-price="${row.price}" class="ob-row grid grid-cols-2 px-1 py-0.5 rounded cursor-pointer hover:bg-[#1E2329]">
+          <span class="${isAsk ? 'text-[#F6465D]' : 'text-[#0ECB81]'}">${fmtPrice(row.price)}</span>
+          <span class="text-right text-[#EAECEF]">${row.qty.toFixed(4)}</span>
+        </div>`;
+
+      document.getElementById('asksList').innerHTML = state.asks.map(a => renderRow(a, true)).join('');
+      document.getElementById('bidsList').innerHTML = state.bids.map(b => renderRow(b, false)).join('');
+
+      document.querySelectorAll('.ob-row').forEach(el => {
+        el.addEventListener('click', () => {
+          if (state.orderType === 'LIMIT') {
+            document.getElementById('orderPriceInput').value = parseFloat(el.dataset.price).toFixed(2);
+            updateOrderSummary();
+          }
+        });
+      });
+
+      document.getElementById('recentTradesList').innerHTML = state.recentTrades.map(t => `
+        <div class="grid grid-cols-3">
+          <span class="${t.side === 'BUY' ? 'text-[#0ECB81]' : 'text-[#F6465D]'}">${fmtPrice(t.price)}</span>
+          <span class="text-right text-[#EAECEF]">${t.qty}</span>
+          <span class="text-right text-[#848E9C]">${t.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderOrderPanel() {
+      const m = state.markets[state.selectedSymbol];
+      document.getElementById('orderAssetLabel').textContent = m.base;
+      document.getElementById('orderAssetSuffix').textContent = m.base;
+
+      const priceInput = document.getElementById('orderPriceInput');
+      if (state.orderType === 'MARKET') {
+        priceInput.value = m.price.toFixed(m.price >= 1 ? 2 : 4);
+        priceInput.disabled = true;
+      } else {
+        priceInput.disabled = false;
+        if (!priceInput.value) priceInput.value = m.price.toFixed(m.price >= 1 ? 2 : 4);
+      }
+
+      if (state.side === 'BUY') {
+        document.getElementById('availBalanceLabel').textContent = fmtUsd(state.usdtBalance) + ' USDT';
+        document.getElementById('placeOrderBtn').textContent = `Buy ${m.base}`;
+        document.getElementById('placeOrderBtn').className = 'w-full py-2.5 rounded font-semibold text-xs bg-[#0ECB81] hover:bg-[#0bb873] text-[#0B0E11] transition';
+      } else {
+        const held = (state.holdings[m.base] && state.holdings[m.base].amount) || 0;
+        document.getElementById('availBalanceLabel').textContent = `${held.toFixed(5)} ${m.base}`;
+        document.getElementById('placeOrderBtn').textContent = `Sell ${m.base}`;
+        document.getElementById('placeOrderBtn').className = 'w-full py-2.5 rounded font-semibold text-xs bg-[#F6465D] hover:bg-[#e03b52] text-white transition';
+      }
+      updateOrderSummary();
+    }
+
+    function updateOrderSummary() {
+      const price = parseFloat(document.getElementById('orderPriceInput').value) || 0;
+      const amount = parseFloat(document.getElementById('orderAmountInput').value) || 0;
+      const total = price * amount;
+      const fee = total * 0.001;
+      document.getElementById('orderTotalLabel').textContent = fmtUsd(total);
+      document.getElementById('orderFeeLabel').textContent = fmtUsd(fee);
+    }
+
+    function renderStatusAndCards() {
+      const eq = getTotalEquity();
+      const feedDot = document.getElementById('feedDot');
+      const feedLabel = document.getElementById('feedLabel');
+      if (state.feedMode === 'live' && state.apiOnline) {
+        feedDot.className = 'w-2 h-2 rounded-full bg-[#0ECB81] animate-pulse';
+        feedLabel.textContent = 'LIVE: Binance API';
+      } else {
+        feedDot.className = 'w-2 h-2 rounded-full bg-[#F0B90B]';
+        feedLabel.textContent = 'SIMULATED FEED';
+      }
+
+      const phaseText = document.getElementById('phaseText');
+      const challengeTag = document.getElementById('challengeStatusTag');
+      const bar = document.getElementById('challengeBar');
+      document.getElementById('challengeEquity').textContent = fmtUsd(eq);
+
+      if (state.accountPhase === 'NONE') {
+        phaseText.textContent = state.directDepositUsd > 0 ? 'Spot Real' : 'Not Active';
+        bar.style.width = '0%';
+        challengeTag.textContent = 'Buy $5 Package to Start';
+        challengeTag.className = 'px-2 py-0.5 rounded text-[11px] font-medium bg-[#2B3139] text-[#848E9C]';
+      } else if (state.accountPhase === 'DISPLAY') {
+        phaseText.textContent = 'Display ($2k → $5k)';
+        const pct = Math.min(100, Math.max(0, (eq / 5000) * 100));
+        bar.style.width = pct.toFixed(1) + '%';
+        challengeTag.textContent = `Display Mode (${pct.toFixed(0)}%)`;
+        challengeTag.className = 'px-2 py-0.5 rounded text-[11px] font-medium bg-[#F0B90B]/20 text-[#F0B90B]';
+      } else {
+        phaseText.textContent = 'Funded Real ($2k)';
+        bar.style.width = '100%';
+        challengeTag.textContent = 'Real Funded Active';
+        challengeTag.className = 'px-2 py-0.5 rounded text-[11px] font-medium bg-[#0ECB81]/20 text-[#0ECB81]';
+      }
+
+      const pb = getProfitBreakdown();
+      document.getElementById('cardDisplayBal').textContent = state.accountPhase === 'DISPLAY' ? fmtUsd(eq) : '$0.00';
+      document.getElementById('cardRealPrincipal').textContent = pb.principal > 0 ? `${fmtUsd(pb.principal)} (Locked)` : '$0.00';
+      document.getElementById('cardProfitMargin').textContent = fmtUsd(pb.grossProfit);
+      document.getElementById('cardWithdrawable').textContent = fmtUsd(pb.customerShare);
+      document.getElementById('openOrdersCount').textContent = state.openOrders.length;
+    }
+
+    function renderBottomTab() {
+      const box = document.getElementById('bottomTabContent');
+      if (state.bottomTab === 'holdings') {
+        const rows = Object.entries(state.holdings).filter(([, h]) => h.amount > 0.00001).map(([asset, h]) => {
+          const m = state.markets[asset + 'USDT'];
+          const val = m ? h.amount * m.price : 0;
+          const pnl = m ? (m.price - h.avgPrice) * h.amount : 0;
+          return `
+            <tr class="border-b border-[#2B3139] text-xs">
+              <td class="py-2 font-semibold">${asset}</td>
+              <td class="py-2 mono text-right">${h.amount.toFixed(5)}</td>
+              <td class="py-2 mono text-right">${fmtUsd(h.avgPrice)}</td>
+              <td class="py-2 mono text-right">${fmtUsd(val)}</td>
+              <td class="py-2 mono text-right ${pnl >= 0 ? 'text-[#0ECB81]' : 'text-[#F6465D]'}">${pnl >= 0 ? '+' : ''}${fmtUsd(pnl)}</td>
+            </tr>`;
+        }).join('');
+        box.innerHTML = `
+          <table class="w-full text-left">
+            <thead>
+              <tr class="text-[11px] text-[#848E9C] border-b border-[#2B3139]">
+                <th class="pb-2">Asset</th>
+                <th class="pb-2 text-right">Amount</th>
+                <th class="pb-2 text-right">Avg Entry</th>
+                <th class="pb-2 text-right">Value</th>
+                <th class="pb-2 text-right">Unrealized PnL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-[#2B3139] text-xs">
+                <td class="py-2 font-semibold text-[#F0B90B]">USDT</td>
+                <td class="py-2 mono text-right">${state.usdtBalance.toFixed(2)}</td>
+                <td class="py-2 mono text-right">$1.00</td>
+                <td class="py-2 mono text-right">${fmtUsd(state.usdtBalance)}</td>
+                <td class="py-2 mono text-right text-[#848E9C]">--</td>
+              </tr>
+              ${rows}
+            </tbody>
+          </table>`;
+      } else if (state.bottomTab === 'openOrders') {
+        if (!state.openOrders.length) {
+          box.innerHTML = '<div class="text-xs text-[#848E9C] py-6 text-center">No open limit orders.</div>';
+          return;
+        }
+        box.innerHTML = `
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="text-[11px] text-[#848E9C] border-b border-[#2B3139]">
+                <th class="pb-2">Pair</th><th class="pb-2">Side</th><th class="pb-2 text-right">Price</th><th class="pb-2 text-right">Qty</th><th class="pb-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.openOrders.map(o => `
+                <tr class="border-b border-[#2B3139]">
+                  <td class="py-2 font-semibold">${o.symbol}</td>
+                  <td class="py-2 ${o.side === 'BUY' ? 'text-[#0ECB81]' : 'text-[#F6465D]'}">${o.side}</td>
+                  <td class="py-2 mono text-right">${fmtPrice(o.price)}</td>
+                  <td class="py-2 mono text-right">${o.amount}</td>
+                  <td class="py-2 text-right"><button data-oid="${o.id}" class="cancel-ord-btn text-[#F6465D] hover:underline">Cancel</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+        box.querySelectorAll('.cancel-ord-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = state.openOrders.findIndex(x => x.id === btn.dataset.oid);
+            if (idx > -1) {
+              const ord = state.openOrders[idx];
+              if (ord.side === 'BUY') state.usdtBalance += ord.price * ord.amount * 1.001;
+              else {
+                const base = state.markets[ord.symbol].base;
+                state.holdings[base] = state.holdings[base] || { amount: 0, avgPrice: ord.price };
+                state.holdings[base].amount += ord.amount;
+              }
+              state.openOrders.splice(idx, 1);
+              saveState();
+              renderAll();
+            }
+          });
+        });
+      } else if (state.bottomTab === 'history') {
+        if (!state.trades.length) {
+          box.innerHTML = '<div class="text-xs text-[#848E9C] py-6 text-center">No trades executed yet.</div>';
+          return;
+        }
+        box.innerHTML = `
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="text-[11px] text-[#848E9C] border-b border-[#2B3139]">
+                <th class="pb-2">Time</th><th class="pb-2">Pair</th><th class="pb-2">Side</th><th class="pb-2 text-right">Price</th><th class="pb-2 text-right">Amount</th><th class="pb-2 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.trades.map(t => `
+                <tr class="border-b border-[#2B3139]">
+                  <td class="py-1.5 text-[#848E9C]">${t.time}</td>
+                  <td class="py-1.5 font-semibold">${t.symbol}</td>
+                  <td class="py-1.5 ${t.side === 'BUY' ? 'text-[#0ECB81]' : 'text-[#F6465D]'}">${t.side}</td>
+                  <td class="py-1.5 mono text-right">${fmtPrice(t.price)}</td>
+                  <td class="py-1.5 mono text-right">${t.amount}</td>
+                  <td class="py-1.5 mono text-right">${fmtUsd(t.total)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } else {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="bg-[#0B0E11] p-3 rounded border border-[#2B3139] space-y-1.5">
+              <div class="font-bold text-[#F0B90B]">$5 Funded Challenge Rules</div>
+              <p class="text-[#848E9C]">1. Pay $5 via JazzCash or EasyPaisa to receive a <strong class="text-[#EAECEF]">$2,000 Display Balance</strong>.</p>
+              <p class="text-[#848E9C]">2. Grow the $2,000 display balance to <strong class="text-[#EAECEF]">$5,000</strong> to unlock <strong class="text-[#0ECB81]">$2,000 Original Real Balance</strong>.</p>
+              <p class="text-[#848E9C]">3. The original funded balance is <strong class="text-[#F6465D]">non-withdrawable</strong>; only the profit margin is withdrawable.</p>
+              <p class="text-[#848E9C]">4. Profits are split <strong class="text-[#0ECB81]">50% Customer / 50% Platform</strong>, with a <strong class="text-[#F0B90B]">$500 minimum withdrawal</strong>.</p>
+            </div>
+            <div class="bg-[#0B0E11] p-3 rounded border border-[#2B3139]">
+              <div class="font-bold text-[#EAECEF] mb-2">JazzCash / EasyPaisa Transactions</div>
+              ${state.payments.length ? state.payments.map(p => `
+                <div class="flex justify-between py-1 border-b border-[#2B3139] text-[11px]">
+                  <span>${p.type} (${p.gateway})</span>
+                  <span class="mono ${p.type === 'WITHDRAW' ? 'text-[#F6465D]' : 'text-[#0ECB81]'}">${fmtUsd(p.usd)}</span>
+                </div>`).join('') : '<div class="text-[#848E9C]">No payment transactions yet.</div>'}
+            </div>
+          </div>`;
+      }
+    }
+
+    function renderAll() {
+      renderPairs();
+      renderTicker();
+      renderChart();
+      renderOrderBook();
+      renderOrderPanel();
+      renderStatusAndCards();
+      renderBottomTab();
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      if (id === 'withdrawModal') {
+        const pb = getProfitBreakdown();
+        document.getElementById('wdPrincipal').textContent = fmtUsd(pb.principal);
+        document.getElementById('wdGrossProfit').textContent = fmtUsd(pb.grossProfit);
+        document.getElementById('wdPlatformShare').textContent = fmtUsd(pb.platformShare);
+        document.getElementById('wdMaxShare').textContent = fmtUsd(pb.customerShare);
+      }
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // Event Listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      if (window.lucide) lucide.createIcons();
+
+      document.getElementById('feedToggleBtn').addEventListener('click', () => {
+        state.feedMode = state.feedMode === 'live' ? 'sim' : 'live';
+        fetchLiveMarketData();
+      });
+
+      document.getElementById('refreshMarketBtn').addEventListener('click', fetchLiveMarketData);
+      document.getElementById('emaToggleBtn').addEventListener('click', (e) => {
+        state.showEma = !state.showEma;
+        e.target.textContent = `EMA(20): ${state.showEma ? 'ON' : 'OFF'}`;
+        renderChart();
+      });
+
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tf-btn').forEach(b => b.className = 'tf-btn px-2 py-1 rounded text-xs bg-[#1E2329] text-[#848E9C] hover:text-[#EAECEF]');
+          btn.className = 'tf-btn px-2 py-1 rounded text-xs bg-[#F0B90B] text-[#0B0E11] font-semibold';
+          state.interval = btn.dataset.tf;
+          fetchLiveMarketData();
+        });
+      });
+
+      document.getElementById('sideBuyBtn').addEventListener('click', () => {
+        state.side = 'BUY';
+        document.getElementById('sideBuyBtn').className = 'py-1.5 rounded font-semibold text-xs bg-[#0ECB81] text-[#0B0E11] transition';
+        document.getElementById('sideSellBtn').className = 'py-1.5 rounded font-semibold text-xs text-[#848E9C] hover:text-[#EAECEF] transition';
+        renderOrderPanel();
+      });
+
+      document.getElementById('sideSellBtn').addEventListener('click', () => {
+        state.side = 'SELL';
+        document.getElementById('sideSellBtn').className = 'py-1.5 rounded font-semibold text-xs bg-[#F6465D] text-white transition';
+        document.getElementById('sideBuyBtn').className = 'py-1.5 rounded font-semibold text-xs text-[#848E9C] hover:text-[#EAECEF] transition';
+        renderOrderPanel();
+      });
+
+      document.getElementById('typeMarketBtn').addEventListener('click', () => {
+        state.orderType = 'MARKET';
+        document.getElementById('typeMarketBtn').className = 'text-[#F0B90B] font-semibold';
+        document.getElementById('typeLimitBtn').className = 'text-[#848E9C] hover:text-[#EAECEF]';
+        renderOrderPanel();
+      });
+
+      document.getElementById('typeLimitBtn').addEventListener('click', () => {
+        state.orderType = 'LIMIT';
+        document.getElementById('typeLimitBtn').className = 'text-[#F0B90B] font-semibold';
+        document.getElementById('typeMarketBtn').className = 'text-[#848E9C] hover:text-[#EAECEF]';
+        renderOrderPanel();
+      });
+
+      document.getElementById('orderAmountInput').addEventListener('input', updateOrderSummary);
+      document.getElementById('orderPriceInput').addEventListener('input', updateOrderSummary);
+
+      document.querySelectorAll('.pct-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pct = parseFloat(btn.dataset.pct);
+          const m = state.markets[state.selectedSymbol];
+          const price = parseFloat(document.getElementById('orderPriceInput').value) || m.price;
+          if (state.side === 'BUY') {
+            const maxQty = (state.usdtBalance * 0.998) / price;
+            document.getElementById('orderAmountInput').value = (maxQty * pct).toFixed(5);
+          } else {
+            const held = (state.holdings[m.base] && state.holdings[m.base].amount) || 0;
+            document.getElementById('orderAmountInput').value = (held * pct).toFixed(5);
+          }
+          updateOrderSummary();
+        });
+      });
+
+      document.getElementById('placeOrderBtn').addEventListener('click', handlePlaceOrder);
+
+      document.querySelectorAll('.bottom-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.bottom-tab').forEach(b => b.className = 'bottom-tab text-[#848E9C] hover:text-[#EAECEF] pb-1');
+          btn.className = 'bottom-tab text-[#F0B90B] font-semibold border-b-2 border-[#F0B90B] pb-1';
+          state.bottomTab = btn.dataset.tab;
+          renderBottomTab();
+        });
+      });
+
+      // Modals
+      document.getElementById('openDepositBtn').addEventListener('click', () => openModal('depositModal'));
+      document.getElementById('quickBuyPackBtn').addEventListener('click', () => openModal('depositModal'));
+      document.getElementById('navPackageBtn').addEventListener('click', () => openModal('depositModal'));
+      document.getElementById('navWalletBtn').addEventListener('click', () => openModal('depositModal'));
+      document.getElementById('closeDepositBtn').addEventListener('click', () => closeModal('depositModal'));
+      document.getElementById('openWithdrawBtn').addEventListener('click', () => openModal('withdrawModal'));
+      document.getElementById('closeWithdrawBtn').addEventListener('click', () => closeModal('withdrawModal'));
+      document.getElementById('resetModalBtn').addEventListener('click', () => openModal('resetModal'));
+      document.getElementById('cancelResetBtn').addEventListener('click', () => closeModal('resetModal'));
+
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state.accountPhase = 'NONE';
+        state.usdtBalance = 0;
+        state.realPrincipal = 0;
+        state.directDepositUsd = 0;
+        state.holdings = {};
+        state.openOrders = [];
+        state.trades = [];
+        state.payments = [];
+        saveState();
+        closeModal('resetModal');
+        showToast('Account reset.', 'info');
+        renderAll();
+      });
+
+      document.querySelectorAll('.gw-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.depositGateway = btn.dataset.gw;
+          document.getElementById('gwNameLabel').textContent = state.depositGateway;
+          document.querySelectorAll('.gw-btn').forEach(b => b.className = 'gw-btn py-2.5 px-3 rounded border border-[#2B3139] bg-[#1E2329] text-[#EAECEF] font-semibold text-xs flex items-center justify-center gap-2');
+          btn.className = 'gw-btn py-2.5 px-3 rounded border border-[#F0B90B] bg-[#F0B90B]/10 text-[#F0B90B] font-semibold text-xs flex items-center justify-center gap-2';
+        });
+      });
+
+      document.getElementById('selectPack5Btn').addEventListener('click', () => {
+        state.depositType = 'PACK5';
+        document.getElementById('depositUsdInput').value = 5;
+        document.getElementById('depositPkrPreview').textContent = `Payable: ${(5 * PKR_RATE).toLocaleString()} PKR`;
+      });
+
+      document.getElementById('selectCustomDepBtn').addEventListener('click', () => {
+        state.depositType = 'CUSTOM';
+        document.getElementById('depositUsdInput').value = 100;
+        document.getElementById('depositPkrPreview').textContent = `Payable: ${(100 * PKR_RATE).toLocaleString()} PKR`;
+      });
+
+      document.getElementById('depositUsdInput').addEventListener('input', (e) => {
+        const usd = parseFloat(e.target.value) || 0;
+        document.getElementById('depositPkrPreview').textContent = `Payable: ${Math.round(usd * PKR_RATE).toLocaleString()} PKR`;
+      });
+
+      document.getElementById('submitDepositBtn').addEventListener('click', () => {
+        const usd = parseFloat(document.getElementById('depositUsdInput').value);
+        const phone = document.getElementById('depositPhoneInput').value.trim();
+        const tid = document.getElementById('depositTidInput').value.trim();
+        if (!phone || !tid || !usd || usd < 2) {
+          showToast('Enter valid mobile number, TID, and amount (min $2).', 'error');
+          return;
+        }
+        if (state.depositType === 'PACK5' || usd === 5) {
+          state.accountPhase = 'DISPLAY';
+          state.usdtBalance = 2000;
+          state.realPrincipal = 0;
+          state.holdings = {};
+          state.payments.unshift({ type: '$5 PACK', gateway: state.depositGateway, usd: 5, tid });
+          showToast('$5 Package activated! $2,000 Display Balance credited.', 'success');
+        } else {
+          state.usdtBalance += usd;
+          state.directDepositUsd += usd;
+          state.payments.unshift({ type: 'DEPOSIT', gateway: state.depositGateway, usd, tid });
+          showToast(`Deposited ${fmtUsd(usd)} via ${state.depositGateway}.`, 'success');
+        }
+        saveState();
+        closeModal('depositModal');
+        renderAll();
+      });
+
+      document.getElementById('submitWithdrawBtn').addEventListener('click', () => {
+        const phone = document.getElementById('wdPhoneInput').value.trim();
+        const amt = parseFloat(document.getElementById('wdAmountInput').value);
+        const gw = document.getElementById('wdGatewaySelect').value;
+        const pb = getProfitBreakdown();
+
+        if (state.accountPhase === 'DISPLAY') {
+          showToast('Display balance cannot be withdrawn. Reach $5,000 first!', 'error');
+          return;
+        }
+        if (!amt || amt < 500) {
+          showToast('Minimum withdrawal limit is $500.', 'error');
+          return;
+        }
+        if (amt > pb.customerShare) {
+          showToast(`Exceeds your 50% withdrawable profit share (${fmtUsd(pb.customerShare)}).`, 'error');
+          return;
+        }
+        if (!phone) {
+          showToast('Enter your JazzCash/EasyPaisa mobile number.', 'error');
+          return;
+        }
+        state.usdtBalance = Math.max(0, state.usdtBalance - amt);
+        state.payments.unshift({ type: 'WITHDRAW', gateway: gw, usd: amt, tid: phone });
+        saveState();
+        closeModal('withdrawModal');
+        showToast(`Withdrawal of ${fmtUsd(amt)} sent to ${gw} (${phone}).`, 'success');
+        renderAll();
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        if (!state.trades.length) {
+          showToast('No trades to export.', 'info');
+          return;
+        }
+        const csv = ['ID,Time,Symbol,Side,Type,Price,Amount,Total']
+          .concat(state.trades.map(t => `${t.id},"${t.time}",${t.symbol},${t.side},${t.type},${t.price},${t.amount},${t.total}`))
+          .join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'paktrade_history.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      fetchLiveMarketData();
+      pollTimer = setInterval(fetchLiveMarketData, 5000);
+    });
+  </script>
+</body>
+</html>

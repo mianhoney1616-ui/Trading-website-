@@ -196,6 +196,41 @@ app.post('/api/withdraw', (req, res) => {
 app.post('/api/pending-withdrawals', (req, res) => {
   res.json({ pending: pendingWithdrawals });
 });
+const http = require('http');
+const { MongoClient } = require('mongodb');
+const jwt = require('jsonwebtoken');
+
+const client = new MongoClient('mongodb://localhost:27017');
+const JWT_SECRET = 'your_secret_key';
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === 'POST' && req.url === '/login') {
+    let body = '';
+    req.on('data', chunk => body += chunk);
+    req.on('end', async () => {
+      try {
+        const { email, password } = JSON.parse(body);
+        await client.connect();
+        const db = client.db('paktrade');
+        const user = await db.collection('users').findOne({ email });
+
+        if (user && user.password === password) {
+          const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: '1h' });
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ token }));
+        } else {
+          res.writeHead(401, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Invalid credentials' }));
+        }
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Server error' }));
+      }
+    });
+  }
+});
+
+server.listen(3000, () => console.log('Server running on port 3000'));
 
 // Relay live Binance WebSocket mini-tickers to connected clients
 let upstreamWs = null;

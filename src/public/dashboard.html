@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PakTrade Pro - Admin Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-slate-900 text-white flex flex-col">
+        <div class="p-5 text-xl font-bold border-b border-slate-800">PakTrade Pro</div>
+        <nav class="flex-1 p-4 space-y-2">
+            <button onclick="showSection('overview')" class="w-full text-left px-4 py-2 rounded bg-slate-800">Overview</button>
+            <button onclick="showSection('withdrawals')" class="w-full text-left px-4 py-2 rounded hover:bg-slate-800">Withdrawals</button>
+            <button onclick="showSection('binance')" class="w-full text-left px-4 py-2 rounded hover:bg-slate-800">Binance Hook</button>
+            <button onclick="showSection('users')" class="w-full text-left px-4 py-2 rounded hover:bg-slate-800">Users</button>
+            <button onclick="showSection('logs')" class="w-full text-left px-4 py-2 rounded hover:bg-slate-800">Logs</button>
+        </nav>
+    </aside>
+
+
+
+    <!-- Main Content -->
+    <main class="flex-1 p-8">
+
+        <!-- OVERVIEW -->
+        <section id="overview-section" class="space-y-6">
+            <h1 class="text-2xl font-bold">Dashboard Overview</h1>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-6 rounded shadow">
+                    <h3 class="text-gray-500">Total Balance</h3>
+                    <p class="text-3xl font-bold mt-2">$245,800.00</p>
+                </div>
+                <div class="bg-white p-6 rounded shadow">
+                    <h3 class="text-gray-500">Active Users</h3>
+                    <p class="text-3xl font-bold mt-2">14,230</p>
+                </div>
+                <div class="bg-white p-6 rounded shadow">
+                    <h3 class="text-gray-500">Pending Withdrawals</h3>
+                    <p class="text-3xl font-bold mt-2" id="pending-count">12</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- WITHDRAWALS -->
+        <section id="withdrawals-section" class="space-y-6 hidden">
+            <h2 class="text-2xl font-bold">Withdrawals Control</h2>
+            <div class="bg-white p-6 rounded shadow space-y-4">
+                <div class="flex items-center justify-between border-b pb-4">
+                    <div>
+                        <h4 class="font-bold">Auto-Approval System</h4>
+                        <p class="text-sm text-gray-500">Automatically approve withdrawals below threshold</p>
+                    </div>
+                    <!-- Toggle Switch -->
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="auto-approve-toggle" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <label class="font-bold">Minimum Threshold ($):</label>
+                    <input type="number" id="threshold-input" value="15" class="border p-2 rounded w-32">
+                    <button onclick="updateThreshold()" class="bg-slate-900 text-white px-4 py-2 rounded">Update</button>
+                </div>
+
+                <div class="pt-4">
+                    <button onclick="sweepEligible()" class="bg-blue-600 text-white px-4 py-2 rounded">Sweep Eligible (Process All Under Threshold)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- BINANCE HOOK -->
+        <section id="binance-section" class="space-y-6 hidden">
+            <h2 class="text-2xl font-bold">Binance Integration Hook</h2>
+            <div class="bg-white p-6 rounded shadow space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold mb-1">Webhook Endpoint URL</label>
+                        <input type="text" readonly value="https://api.paktradepro.com/hooks/binance" class="w-full border p-2 rounded bg-gray-50">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Secret Key</label>
+                        <input type="text" readonly value="********************************" class="w-full border p-2 rounded bg-gray-50">
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button onclick="simulateWebhook()" class="bg-yellow-500 text-white px-4 py-2 rounded">Simulate Incoming Deposit Webhook</button>
+                </div>
+
+                <div class="mt-4">
+                    <h3 class="font-bold mb-2">Webhook Logs</h3>
+                    <div id="webhook-logs" class="bg-slate-900 text-green-400 p-4 rounded h-40 overflow-y-auto font-mono text-sm">
+                        Waiting for webhook events...
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- USERS -->
+        <section id="users-section" class="space-y-6 hidden">
+            <h2 class="text-2xl font-bold">User Management</h2>
+            <div class="bg-white p-6 rounded shadow space-y-4">
+                
+                <!-- Emergency Broadcast -->
+                <div class="bg-red-50 p-4 rounded border border-red-200">
+                    <h4 class="font-bold text-red-700">Emergency Announcement</h4>
+                    <input type="text" id="announcement-text" placeholder="Broadcast message to all users..." class="w-full border p-2 mt-2 rounded">
+                    <button onclick="broadcastAnnouncement()" class="bg-red-600 text-white px-4 py-2 mt-2 rounded">Broadcast</button>
+                </div>
+
+                <!-- User Table mockup -->
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="py-2">User</th>
+                            <th class="py-2">Balance</th>
+                            <th class="py-2">Mobile Verified</th>
+                            <th class="py-2">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="py-2">Ali Khan</td>
+                            <td class="py-2">$1,200.00</td>
+                            <td class="py-2"><span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Verified</span></td>
+                            <td class="py-2">
+                                <button onclick="toggleSuspend(this)" class="bg-red-500 text-white px-2 py-1 rounded text-xs">Suspend</button>
+                            </td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="py-2">Usman Tariq</td>
+                            <td class="py-2">$45.00</td>
+                            <td class="py-2"><span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">Unverified</span></td>
+                            <td class="py-2">
+                                <button onclick="toggleSuspend(this)" class="bg-red-500 text-white px-2 py-1 rounded text-xs">Suspend</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- LOGS -->
+        <section id="logs-section" class="space-y-6 hidden">
+            <h2 class="text-2xl font-bold">Transaction Logs</h2>
+            <div class="bg-white p-6 rounded shadow">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="py-2">Transaction ID</th>
+                            <th class="py-2">Type</th>
+                            <th class="py-2">Amount</th>
+                            <th class="py-2">Status</th>
+                            <th class="py-2">Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b">
+                            <td class="py-2 font-mono">TXN-9812739</td>
+                            <td class="py-2">Withdrawal</td>
+                            <td class="py-2 text-red-500">-$25.00</td>
+                            <td class="py-2">Completed</td>
+                            <td class="py-2">2026-12-09 22:15</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="py-2 font-mono">TXN-1029384</td>
+                            <td class="py-2">Binance Deposit</td>
+                            <td class="py-2 text-green-500">+$150.00</td>
+                            <td class="py-2">Completed</td>
+                            <td class="py-2">2026-12-09 19:40</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('main section').forEach(sec => sec.classList.add('hidden'));
+            // Show target section
+            document.getElementById(sectionId + '-section').classList.remove('hidden');
+        }
+
+        function updateThreshold() {
+            const val = document.getElementById('threshold-input').value;
+            alert('Auto-approve threshold updated to: $' + val);
+        }
+
+        function sweepEligible() {
+            alert('Processing all withdrawals under threshold...');
+            document.getElementById('pending-count').innerText = 0;
+        }
+
+        function simulateWebhook() {
+            const logBox = document.getElementById('webhook-logs');
+            const newLog = `[${new Date().toLocaleTimeString()}] INFO: Binance Webhook Verified. Deposit +$200.00 processed.`;
+            logBox.innerText += `\n` + newLog;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function toggleSuspend(btn) {
+            if (btn.innerText === 'Suspend') {
+                btn.innerText = 'Unsuspend';
+                btn.classList.replace('bg-red-500', 'bg-green-500');
+            } else {
+                btn.innerText = 'Suspend';
+                btn.classList.replace('bg-green-500', 'bg-red-500');
+            }
+        }
+
+        function broadcastAnnouncement() {
+            const text = document.getElementById('announcement-text').value;
+            if (text) {
+                alert('Broadcasted: ' + text);
+                document.getElementById('announcement-text').value = '';
+            }
+        }
+    </script>
+</body>
+</html>
+
+

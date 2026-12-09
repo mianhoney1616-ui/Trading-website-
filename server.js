@@ -196,7 +196,7 @@ app.post('/api/withdraw', (req, res) => {
 app.post('/api/pending-withdrawals', (req, res) => {
   res.json({ pending: pendingWithdrawals });
 });
-const http = require('http');
+
 const { MongoClient } = require('mongodb');
 const jwt = require('jsonwebtoken');
 

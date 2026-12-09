@@ -229,6 +229,32 @@ const server = http.createServer(async (req, res) => {
     });
   }
 });
+app.post('/register', async (req, res) => {
+  let body = '';
+  req.on('data', chunk => body += chunk);
+  req.on('end', async () => {
+    try {
+      const { email, password } = JSON.parse(body);
+      await client.connect();
+      const db = client.db('paktrade');
+      const usersCollection = db.collection('users');
+
+      const existingUser = await usersCollection.findOne({ email });
+      if (existingUser) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'User already exists' }));
+      }
+
+      await usersCollection.insertOne({ email, password, createdAt: new Date() });
+
+      res.writeHead(201, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'User registered successfully' }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Server error' }));
+    }
+  });
+});
 
 server.listen(3000, () => console.log('Server running on port 3000'));
 

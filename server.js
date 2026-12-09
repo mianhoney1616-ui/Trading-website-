@@ -215,4 +215,13 @@ connectUpstreamWs();
         
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log(`PakTrade Pro server running on http://localhost:${PORT}`));
-app.get('/api/admin', (req,—
+app.get('/api/admin', (req, res) => {
+  res.json({
+    activeUsers: wss.clients.size,
+    accounts,
+    holdings,
+    trades,
+    pendingWithdrawals
+  });
+});
+

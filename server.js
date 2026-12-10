@@ -277,7 +277,7 @@ connectUpstreamWs();
                        
         
 const PORT = process.env.PORT
-server.listen(process.env.PORT || 10000);
+server.listen(process.env.PORT || 10000, '0.0.0.0');
   console.log(`PakTrade Pro server running on http://localhost:${process.env.PORT || 10000}`);
 
 
